@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Login | Patient Risk Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-bg">
+  <main class="auth-card">
+    <div class="brand-mark">+</div>
+    <p class="eyebrow">PATIENT RISK PORTAL</p>
+    <h1>Staff login</h1>
+    <p class="muted">Sign in to enter patient information and view project results.</p>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<div class="alert">{{ messages[0] }}</div>{% endif %}
+    {% endwith %}
+    <form method="post">
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button full" type="submit">Sign in</button>
+    </form>
+    <div class="demo-note"><strong>Demo login</strong><br>Username: admin<br>Password: admin123</div>
+    <p class="tiny">Academic demonstration only. Do not enter real patient information.</p>
+  </main>
+</body>
+</html>

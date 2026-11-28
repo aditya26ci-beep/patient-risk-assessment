@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Risk Assessment Results</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Patient Risk Assessment Results</h1>
+
+        <h2>Patient Details</h2>
+
+        <p><strong>Age:</strong> {{ patient.age }}</p>
+
+        <p><strong>Blood Pressure:</strong>
+            {{ patient.blood_pressure }}</p>
+
+        <p><strong>Blood Sugar:</strong>
+            {{ patient.blood_sugar }}</p>
+
+        <p><strong>Cholesterol:</strong>
+            {{ patient.cholesterol }}</p>
+
+        <p><strong>BMI:</strong> {{ patient.bmi }}</p>
+
+        <p><strong>Heart Rate:</strong>
+            {{ patient.heart_rate }}</p>
+
+        <p><strong>Medical History:</strong>
+            {{ "Yes" if patient.medical_history == 1 else "No" }}</p>
+
+        <hr>
+
+        <h2>Risk Prediction</h2>
+
+        <div class="result-box">
+
+            {% if prediction.available %}
+
+                <h3>{{ prediction.label }}</h3>
+
+                {% if prediction.percentage is not none %}
+                    <p>Model Confidence:
+                        {{ prediction.percentage }}%</p>
+                {% endif %}
+
+                <p>{{ prediction.message }}</p>
+
+            {% else %}
+
+                <p>{{ prediction.message }}</p>
+
+            {% endif %}
+
+        </div>
+
+        <br>
+
+        <a href="{{ url_for('patient_form') }}">
+            Back to Patient Form
+        </a>
+
+        <br><br>
+
+        <a href="{{ url_for('logout') }}">
+            Logout
+        </a>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Entry | Patient Risk Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('patient_form') }}"><span class="brand-mark small">+</span> Patient Risk Portal</a>
+    <div class="top-actions"><span>Signed in as {{ session.get('username') }}</span><a href="{{ url_for('logout') }}">Log out</a></div>
+  </header>
+  <main class="container">
+    <div class="page-heading">
+      <p class="eyebrow">PATIENT INFORMATION</p>
+      <h1>New patient entry</h1>
+      <p class="muted">Enter the values below, then submit to view the results screen.</p>
+    </div>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<div class="alert">{{ messages[0] }}</div>{% endif %}
+    {% endwith %}
+    <form class="panel" method="post">
+      <div class="form-grid">
+        <label>Age (years)<input type="number" name="age" min="0" max="120" step="1" placeholder="e.g. 45" required></label>
+        <label>Blood pressure (mmHg)<input type="number" name="blood_pressure" min="0" step="any" placeholder="e.g. 120" required></label>
+        <label>Blood sugar (mg/dL)<input type="number" name="blood_sugar" min="0" step="any" placeholder="e.g. 100" required></label>
+        <label>Cholesterol (mg/dL)<input type="number" name="cholesterol" min="0" step="any" placeholder="e.g. 180" required></label>
+        <label>BMI<input type="number" name="bmi" min="0" step="any" placeholder="e.g. 22.5" required></label>
+        <label>Heart rate (beats/min)<input type="number" name="heart_rate" min="0" step="any" placeholder="e.g. 72" required></label>
+        <label class="span-two">Relevant medical history
+          <select name="medical_history" required>
+            <option value="">Select an option</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-footer">
+        <p class="tiny">Use sample or fictional data for this classroom prototype.</p>
+        <button class="button" type="submit">Submit and view results →</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

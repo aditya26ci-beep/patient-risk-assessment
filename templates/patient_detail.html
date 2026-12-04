@@ -1,0 +1,59 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient History | Patient Risk Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('directory') }}">
+      <span class="brand-mark small">+</span> Patient Risk Portal
+    </a>
+    <div class="top-actions">
+      <a href="{{ url_for('directory') }}">Patient Directory</a>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <p class="eyebrow">PATIENT HISTORY</p>
+      <h1>{{ patient.name }}</h1>
+      <p class="muted">Patient ID: {{ patient.patient_id }}</p>
+      <p class="muted">Registered: {{ patient.created_at }}</p>
+    </div>
+
+    {% for record in records %}
+      <section class="panel" style="margin-bottom:20px">
+        <h2>Assessment {{ loop.index }}</h2>
+        <p class="tiny">Date: {{ record.created_at }}</p>
+
+        <div class="data-grid">
+          <div><span>Age</span><strong>{{ record.details.age }}</strong></div>
+          <div><span>Sex</span><strong>{{ "Male" if record.details.sex == 1 else "Female" }}</strong></div>
+          <div><span>Chest Pain Type</span><strong>{{ ["Typical Angina", "Atypical Angina", "Non-anginal Pain", "Asymptomatic"][record.details.cp] }}</strong></div>
+          <div><span>Resting BP</span><strong>{{ record.details.trestbps }} mmHg</strong></div>
+          <div><span>Cholesterol</span><strong>{{ record.details.chol }} mg/dL</strong></div>
+          <div><span>Fasting Blood Sugar >120</span><strong>{{ "Yes" if record.details.fbs == 1 else "No" }}</strong></div>
+          <div><span>Maximum Heart Rate</span><strong>{{ record.details.thalach }} bpm</strong></div>
+          <div><span>Exercise-Induced Chest Pain</span><strong>{{ "Yes" if record.details.exang == 1 else "No" }}</strong></div>
+        </div>
+
+        <h2 class="section-title">Risk Assessment</h2>
+
+        <div class="notice">
+          <strong>AI model not connected yet.</strong><br>
+          {{ record.prediction.message }}
+          {{ record.prediction.explanation }}
+        </div>
+      </section>
+    {% endfor %}
+
+    <a class="button" href="{{ url_for('directory') }}">← Back to Patient Directory</a>
+    <a class="button" href="{{ url_for('patient_form') }}">Register Another Patient</a>
+  </main>
+</body>
+</html>

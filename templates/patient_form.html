@@ -1,44 +1,107 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient Entry | Patient Risk Portal</title>
+  <title>Patient Registration | Patient Risk Portal</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('patient_form') }}"><span class="brand-mark small">+</span> Patient Risk Portal</a>
-    <div class="top-actions"><span>Signed in as {{ session.get('username') }}</span><a href="{{ url_for('logout') }}">Log out</a></div>
+    <a class="brand" href="{{ url_for('directory') }}">
+      <span class="brand-mark small">+</span> Patient Risk Portal
+    </a>
+    <div class="top-actions">
+      <a href="{{ url_for('directory') }}">Patient Directory</a>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
   </header>
+
   <main class="container">
     <div class="page-heading">
       <p class="eyebrow">PATIENT INFORMATION</p>
-      <h1>New patient entry</h1>
-      <p class="muted">Enter the values below, then submit to view the results screen.</p>
+      <h1>New Patient Registration</h1>
+      <p class="muted">Enter patient details for a heart risk assessment.</p>
     </div>
+
     {% with messages = get_flashed_messages() %}
-      {% if messages %}<div class="alert">{{ messages[0] }}</div>{% endif %}
+      {% if messages %}
+        <div class="alert">{{ messages[0] }}</div>
+      {% endif %}
     {% endwith %}
+
     <form class="panel" method="post">
       <div class="form-grid">
-        <label>Age (years)<input type="number" name="age" min="0" max="120" step="1" placeholder="e.g. 45" required></label>
-        <label>Blood pressure (mmHg)<input type="number" name="blood_pressure" min="0" step="any" placeholder="e.g. 120" required></label>
-        <label>Blood sugar (mg/dL)<input type="number" name="blood_sugar" min="0" step="any" placeholder="e.g. 100" required></label>
-        <label>Cholesterol (mg/dL)<input type="number" name="cholesterol" min="0" step="any" placeholder="e.g. 180" required></label>
-        <label>BMI<input type="number" name="bmi" min="0" step="any" placeholder="e.g. 22.5" required></label>
-        <label>Heart rate (beats/min)<input type="number" name="heart_rate" min="0" step="any" placeholder="e.g. 72" required></label>
-        <label class="span-two">Relevant medical history
-          <select name="medical_history" required>
-            <option value="">Select an option</option>
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
+
+        <label class="span-two">
+          Patient Full Name
+          <input type="text" name="name" placeholder="Enter patient name" required>
+        </label>
+
+        <label>
+          Age (years)
+          <input type="number" name="age" min="1" max="120" required>
+        </label>
+
+        <label>
+          Sex
+          <select name="sex" required>
+            <option value="">Select sex</option>
+            <option value="1">Male</option>
+            <option value="0">Female</option>
           </select>
         </label>
+
+        <label class="span-two">
+          Chest Pain Type
+          <select name="cp" required>
+            <option value="">Select chest pain type</option>
+            <option value="0">Typical Angina</option>
+            <option value="1">Atypical Angina</option>
+            <option value="2">Non-anginal Pain</option>
+            <option value="3">Asymptomatic</option>
+          </select>
+        </label>
+
+        <label>
+          Resting Blood Pressure (mmHg)
+          <input type="number" name="trestbps" min="1" step="any" required>
+        </label>
+
+        <label>
+          Cholesterol (mg/dL)
+          <input type="number" name="chol" min="1" step="any" required>
+        </label>
+
+        <label>
+          Fasting Blood Sugar greater than 120 mg/dL?
+          <select name="fbs" required>
+            <option value="">Select answer</option>
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+          </select>
+        </label>
+
+        <label>
+          Maximum Heart Rate (bpm)
+          <input type="number" name="thalach" min="1" step="any" required>
+        </label>
+
+        <label class="span-two">
+          Exercise-Induced Chest Pain?
+          <select name="exang" required>
+            <option value="">Select answer</option>
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+          </select>
+        </label>
+
       </div>
+
       <div class="form-footer">
-        <p class="tiny">Use sample or fictional data for this classroom prototype.</p>
-        <button class="button" type="submit">Submit and view results →</button>
+        <p class="tiny">Use fictional data for this academic project.</p>
+        <button class="button" type="submit">Register Patient →</button>
       </div>
     </form>
   </main>

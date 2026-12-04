@@ -1,0 +1,62 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Directory</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('directory') }}">
+      <span class="brand-mark small">+</span> Patient Risk Portal
+    </a>
+    <div class="top-actions">
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <p class="eyebrow">PATIENT RECORDS</p>
+      <h1>Patient Directory</h1>
+      <p class="muted">Search and view registered patient records.</p>
+    </div>
+
+    <form method="get" class="panel" style="margin-bottom:20px">
+      <label>Search by patient name or ID
+        <input type="text" name="search" value="{{ search }}"
+               placeholder="Enter patient name or ID">
+      </label>
+      <button class="button" type="submit" style="margin-top:15px">
+        Search
+      </button>
+    </form>
+
+    <div style="margin-bottom:20px">
+      <a class="button" href="{{ url_for('patient_form') }}">
+        + Register New Patient
+      </a>
+    </div>
+
+    {% if patients %}
+      {% for patient in patients %}
+        <div class="panel" style="margin-bottom:15px">
+          <h2>{{ patient.name }}</h2>
+          <p><strong>Patient ID:</strong> {{ patient.patient_id }}</p>
+          <p><strong>Registration:</strong> {{ patient.created_at }}</p>
+          <p><strong>Assessments:</strong> {{ patient.assessment_count }}</p>
+          <a class="button" href="{{ url_for('patient_detail', patient_id=patient.patient_id) }}">
+            View Patient History
+          </a>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="panel">
+        <p>No patient records found.</p>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

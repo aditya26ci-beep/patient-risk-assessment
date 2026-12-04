@@ -36,7 +36,6 @@ def initialize_database():
                 created_at TEXT NOT NULL
             )
         """)
-
         db.execute("""
             CREATE TABLE IF NOT EXISTS assessments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,7 +125,6 @@ def patient_form():
     if request.method == "POST":
         try:
             name = request.form.get("name", "").strip()
-
             if not name:
                 raise ValueError("Patient name is required.")
 
@@ -154,16 +152,24 @@ def patient_form():
                 raise ValueError("Invalid chest pain type.")
 
             if patient["fbs"] not in (0, 1):
-                raise ValueError("Invalid fasting blood sugar value.")
+                raise ValueError("Invalid fasting blood sugar.")
 
             if patient["exang"] not in (0, 1):
-                raise ValueError("Invalid exercise chest pain value.")
+                raise ValueError("Invalid exercise chest pain.")
 
         except (KeyError, ValueError, TypeError):
             flash("Please enter valid values in all fields.")
             return render_template("patient_form.html")
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+        prediction = {
+            "available": False,
+            "message": "AI model not connected yet. Waiting for Group A's trained model.",
+            "label": None,
+            "percentage": None,
+            "explanation": "No AI prediction has been generated."
+        }
 
         with get_db() as db:
             cursor = db.execute(
@@ -178,16 +184,6 @@ def patient_form():
                 "UPDATE patients SET patient_id = ? WHERE id = ?",
                 (patient_id, new_id)
             )
-
-            # AI prediction is not enabled until Group A's
-            # trained model and its feature mapping are supplied.
-            prediction = {
-                "available": False,
-                "message": "AI model not connected yet. Waiting for Group A's trained model.",
-                "label": None,
-                "percentage": None,
-                "explanation": "No AI prediction has been generated."
-            }
 
             db.execute("""
                 INSERT INTO assessments
@@ -229,7 +225,6 @@ def patient_detail(patient_id):
         """, (patient_id,)).fetchall()
 
     records = []
-
     for item in assessments:
         records.append({
             "details": json.loads(item["details"]),
@@ -242,6 +237,24 @@ def patient_detail(patient_id):
         patient=patient,
         records=records
     )
+
+
+@app.route("/clear-history", methods=["POST"])
+def clear_history():
+    if not login_required():
+        return redirect(url_for("login"))
+
+    if request.form.get("confirm") != "YES":
+        flash("History deletion was not confirmed.")
+        return redirect(url_for("directory"))
+
+    with get_db() as db:
+        db.execute("DELETE FROM assessments")
+        db.execute("DELETE FROM patients")
+        db.execute("DELETE FROM sqlite_sequence WHERE name = 'patients'")
+
+    flash("All patient records and assessment history have been cleared.")
+    return redirect(url_for("directory"))
 
 
 if __name__ == "__main__":

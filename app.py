@@ -1,104 +1,78 @@
 
 from pathlib import Path
-import joblib
+import sqlite3
+import json
+from datetime import datetime
+import secrets
 
 from flask import (
-    Flask,
-    render_template,
-    request,
-    redirect,
-    url_for,
-    session,
-    flash
+    Flask, render_template, request, redirect,
+    url_for, session, flash, abort
 )
 
 app = Flask(__name__)
-app.secret_key = "change-this-secret-key"
+app.secret_key = secrets.token_hex(32)
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "model.joblib"
-
-FEATURE_ORDER = [
-    "age",
-    "blood_pressure",
-    "blood_sugar",
-    "cholesterol",
-    "bmi",
-    "heart_rate",
-    "medical_history"
-]
+DATABASE = BASE_DIR / "patients.db"
 
 DEMO_USERNAME = "admin"
 DEMO_PASSWORD = "admin123"
 
 
-def load_model():
-    if not MODEL_PATH.exists():
-        return None
-
-    try:
-        return joblib.load(MODEL_PATH)
-    except Exception:
-        app.logger.exception("Could not load model")
-        return None
+def get_db():
+    connection = sqlite3.connect(DATABASE)
+    connection.row_factory = sqlite3.Row
+    return connection
 
 
-def get_prediction(patient):
-    model = load_model()
+def initialize_database():
+    with get_db() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS patients (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id TEXT UNIQUE,
+                name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
 
-    if model is None:
-        return {
-            "available": False,
-            "message": "Group A's trained model is not connected yet."
-        }
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS assessments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id TEXT NOT NULL,
+                details TEXT NOT NULL,
+                prediction TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(patient_id) REFERENCES patients(patient_id)
+            )
+        """)
 
-    try:
-        row = [[patient[name] for name in FEATURE_ORDER]]
 
-        predicted = model.predict(row)[0]
+initialize_database()
 
-        probability = None
 
-        if hasattr(model, "predict_proba"):
-            probabilities = model.predict_proba(row)[0]
-            probability = float(max(probabilities)) * 100
-
-        return {
-            "available": True,
-            "label": str(predicted),
-            "percentage": round(probability, 1)
-            if probability is not None else None,
-            "message": "Academic prototype only. Not a medical diagnosis."
-        }
-
-    except Exception:
-        app.logger.exception("Prediction failed")
-
-        return {
-            "available": False,
-            "message": "Prediction failed. Please check the model with Group A."
-        }
+def login_required():
+    return session.get("logged_in", False)
 
 
 @app.route("/")
 def home():
-    if not session.get("logged_in"):
+    if not login_required():
         return redirect(url_for("login"))
-
-    return redirect(url_for("patient_form"))
+    return redirect(url_for("directory"))
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
-
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
         if username == DEMO_USERNAME and password == DEMO_PASSWORD:
             session["logged_in"] = True
-            return redirect(url_for("patient_form"))
+            session["username"] = username
+            return redirect(url_for("directory"))
 
         flash("Incorrect username or password.")
 
@@ -111,51 +85,164 @@ def logout():
     return redirect(url_for("login"))
 
 
+@app.route("/directory")
+def directory():
+    if not login_required():
+        return redirect(url_for("login"))
+
+    search = request.args.get("search", "").strip()
+
+    with get_db() as db:
+        if search:
+            patients = db.execute("""
+                SELECT p.*,
+                (SELECT COUNT(*) FROM assessments a
+                 WHERE a.patient_id = p.patient_id) AS assessment_count
+                FROM patients p
+                WHERE p.name LIKE ? OR p.patient_id LIKE ?
+                ORDER BY p.id DESC
+            """, (f"%{search}%", f"%{search}%")).fetchall()
+        else:
+            patients = db.execute("""
+                SELECT p.*,
+                (SELECT COUNT(*) FROM assessments a
+                 WHERE a.patient_id = p.patient_id) AS assessment_count
+                FROM patients p
+                ORDER BY p.id DESC
+            """).fetchall()
+
+    return render_template(
+        "directory.html",
+        patients=patients,
+        search=search
+    )
+
+
 @app.route("/patient", methods=["GET", "POST"])
 def patient_form():
-
-    if not session.get("logged_in"):
+    if not login_required():
         return redirect(url_for("login"))
 
     if request.method == "POST":
-
         try:
+            name = request.form.get("name", "").strip()
+
+            if not name:
+                raise ValueError("Patient name is required.")
+
             patient = {
-                "age": float(request.form["age"]),
-                "blood_pressure": float(request.form["blood_pressure"]),
-                "blood_sugar": float(request.form["blood_sugar"]),
-                "cholesterol": float(request.form["cholesterol"]),
-                "bmi": float(request.form["bmi"]),
-                "heart_rate": float(request.form["heart_rate"]),
-                "medical_history": 1 if request.form.get("medical_history") == "yes" else 0
+                "age": int(request.form["age"]),
+                "sex": int(request.form["sex"]),
+                "cp": int(request.form["cp"]),
+                "trestbps": float(request.form["trestbps"]),
+                "chol": float(request.form["chol"]),
+                "fbs": int(request.form["fbs"]),
+                "thalach": float(request.form["thalach"]),
+                "exang": int(request.form["exang"])
             }
 
-            if not (0 <= patient["age"] <= 120):
-                raise ValueError("Invalid age")
+            if not 0 <= patient["age"] <= 120:
+                raise ValueError("Invalid age.")
 
-            if any(patient[key] < 0 for key in [
-                "blood_pressure",
-                "blood_sugar",
-                "cholesterol",
-                "bmi",
-                "heart_rate"
-            ]):
-                raise ValueError("Invalid measurements")
+            if any(value < 0 for value in patient.values()):
+                raise ValueError("Measurements cannot be negative.")
 
-        except (KeyError, ValueError):
+            if patient["sex"] not in (0, 1):
+                raise ValueError("Invalid sex.")
+
+            if patient["cp"] not in (0, 1, 2, 3):
+                raise ValueError("Invalid chest pain type.")
+
+            if patient["fbs"] not in (0, 1):
+                raise ValueError("Invalid fasting blood sugar value.")
+
+            if patient["exang"] not in (0, 1):
+                raise ValueError("Invalid exercise chest pain value.")
+
+        except (KeyError, ValueError, TypeError):
             flash("Please enter valid values in all fields.")
             return render_template("patient_form.html")
 
-        prediction = get_prediction(patient)
+        now = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-        return render_template(
-            "results.html",
-            patient=patient,
-            prediction=prediction
-        )
+        with get_db() as db:
+            cursor = db.execute(
+                "INSERT INTO patients (name, created_at) VALUES (?, ?)",
+                (name, now)
+            )
+
+            new_id = cursor.lastrowid
+            patient_id = f"PT-{datetime.now():%Y%m%d}-{new_id:04d}"
+
+            db.execute(
+                "UPDATE patients SET patient_id = ? WHERE id = ?",
+                (patient_id, new_id)
+            )
+
+            # AI prediction is not enabled until Group A's
+            # trained model and its feature mapping are supplied.
+            prediction = {
+                "available": False,
+                "message": "AI model not connected yet. Waiting for Group A's trained model.",
+                "label": None,
+                "percentage": None,
+                "explanation": "No AI prediction has been generated."
+            }
+
+            db.execute("""
+                INSERT INTO assessments
+                (patient_id, details, prediction, created_at)
+                VALUES (?, ?, ?, ?)
+            """, (
+                patient_id,
+                json.dumps(patient),
+                json.dumps(prediction),
+                now
+            ))
+
+        return redirect(url_for(
+            "patient_detail",
+            patient_id=patient_id
+        ))
 
     return render_template("patient_form.html")
 
 
+@app.route("/patient/<patient_id>")
+def patient_detail(patient_id):
+    if not login_required():
+        return redirect(url_for("login"))
+
+    with get_db() as db:
+        patient = db.execute(
+            "SELECT * FROM patients WHERE patient_id = ?",
+            (patient_id,)
+        ).fetchone()
+
+        if patient is None:
+            abort(404)
+
+        assessments = db.execute("""
+            SELECT * FROM assessments
+            WHERE patient_id = ?
+            ORDER BY id DESC
+        """, (patient_id,)).fetchall()
+
+    records = []
+
+    for item in assessments:
+        records.append({
+            "details": json.loads(item["details"]),
+            "prediction": json.loads(item["prediction"]),
+            "created_at": item["created_at"]
+        })
+
+    return render_template(
+        "patient_detail.html",
+        patient=patient,
+        records=records
+    )
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

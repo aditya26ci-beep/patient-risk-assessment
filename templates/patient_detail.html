@@ -32,14 +32,50 @@
         <p class="tiny">Date: {{ record.created_at }}</p>
 
         <div class="data-grid">
-          <div><span>Age</span><strong>{{ record.details.age }}</strong></div>
-          <div><span>Sex</span><strong>{{ "Male" if record.details.sex == 1 else "Female" }}</strong></div>
-          <div><span>Chest Pain Type</span><strong>{{ ["Typical Angina", "Atypical Angina", "Non-anginal Pain", "Asymptomatic"][record.details.cp] }}</strong></div>
-          <div><span>Resting BP</span><strong>{{ record.details.trestbps }} mmHg</strong></div>
-          <div><span>Cholesterol</span><strong>{{ record.details.chol }} mg/dL</strong></div>
-          <div><span>Fasting Blood Sugar >120</span><strong>{{ "Yes" if record.details.fbs == 1 else "No" }}</strong></div>
-          <div><span>Maximum Heart Rate</span><strong>{{ record.details.thalach }} bpm</strong></div>
-          <div><span>Exercise-Induced Chest Pain</span><strong>{{ "Yes" if record.details.exang == 1 else "No" }}</strong></div>
+          <div>
+            <span>Age</span>
+            <strong>{{ record.details.age }}</strong>
+          </div>
+
+          <div>
+            <span>Sex</span>
+            <strong>{{ "Male" if record.details.sex == 1 else "Female" }}</strong>
+          </div>
+
+          <div>
+            <span>Chest Pain Type</span>
+            <strong>{{ ["Typical Angina", "Atypical Angina", "Non-anginal Pain", "Asymptomatic"][record.details.cp] }}</strong>
+          </div>
+
+          <div>
+            <span>Resting BP</span>
+            <strong>{{ record.details.trestbps }} mmHg</strong>
+          </div>
+
+          <div>
+            <span>Cholesterol</span>
+            <strong>{{ record.details.chol }} mg/dL</strong>
+          </div>
+
+          <div>
+            <span>Fasting Blood Sugar >120</span>
+            <strong>{{ "Yes" if record.details.fbs == 1 else "No" }}</strong>
+          </div>
+
+          <div>
+            <span>Maximum Heart Rate</span>
+            <strong>{{ record.details.thalach }} bpm</strong>
+          </div>
+
+          <div>
+            <span>Exercise-Induced Chest Pain</span>
+            <strong>{{ "Yes" if record.details.exang == 1 else "No" }}</strong>
+          </div>
+
+          <div>
+            <span>Previous Patient Medical History</span>
+            <strong>{{ record.details.get("patient_history", "Not provided") }}</strong>
+          </div>
         </div>
 
         <h2 class="section-title">Risk Assessment</h2>
@@ -52,8 +88,18 @@
       </section>
     {% endfor %}
 
-    <a class="button" href="{{ url_for('directory') }}">← Back to Patient Directory</a>
-    <a class="button" href="{{ url_for('patient_form') }}">Register Another Patient</a>
+    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:20px;">
+      <a class="button" href="{{ url_for('directory') }}"
+         style="max-width:100%; box-sizing:border-box; white-space:normal;">
+        ← Back to Patient Directory
+      </a>
+
+      <a class="button" href="{{ url_for('patient_form') }}"
+         style="max-width:100%; box-sizing:border-box; white-space:normal;">
+        Register Another Patient
+      </a>
+    </div>
+
   </main>
 </body>
 </html>

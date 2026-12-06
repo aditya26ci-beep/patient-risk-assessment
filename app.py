@@ -36,6 +36,7 @@ def initialize_database():
                 created_at TEXT NOT NULL
             )
         """)
+
         db.execute("""
             CREATE TABLE IF NOT EXISTS assessments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,6 +60,7 @@ def login_required():
 def home():
     if not login_required():
         return redirect(url_for("login"))
+
     return redirect(url_for("directory"))
 
 
@@ -125,6 +127,7 @@ def patient_form():
     if request.method == "POST":
         try:
             name = request.form.get("name", "").strip()
+
             if not name:
                 raise ValueError("Patient name is required.")
 
@@ -136,13 +139,21 @@ def patient_form():
                 "chol": float(request.form["chol"]),
                 "fbs": int(request.form["fbs"]),
                 "thalach": float(request.form["thalach"]),
-                "exang": int(request.form["exang"])
+                "exang": int(request.form["exang"]),
+                "patient_history": request.form.get(
+                    "patient_history", "No"
+                ).strip()
             }
 
             if not 0 <= patient["age"] <= 120:
                 raise ValueError("Invalid age.")
 
-            if any(value < 0 for value in patient.values()):
+            numeric_values = [
+                value for key, value in patient.items()
+                if key != "patient_history"
+            ]
+
+            if any(value < 0 for value in numeric_values):
                 raise ValueError("Measurements cannot be negative.")
 
             if patient["sex"] not in (0, 1):
@@ -156,6 +167,9 @@ def patient_form():
 
             if patient["exang"] not in (0, 1):
                 raise ValueError("Invalid exercise chest pain.")
+
+            if patient["patient_history"] not in ("Yes", "No"):
+                raise ValueError("Please select Yes or No for patient history.")
 
         except (KeyError, ValueError, TypeError):
             flash("Please enter valid values in all fields.")
@@ -225,6 +239,7 @@ def patient_detail(patient_id):
         """, (patient_id,)).fetchall()
 
     records = []
+
     for item in assessments:
         records.append({
             "details": json.loads(item["details"]),
@@ -254,6 +269,7 @@ def clear_history():
         db.execute("DELETE FROM sqlite_sequence WHERE name = 'patients'")
 
     flash("All patient records and assessment history have been cleared.")
+
     return redirect(url_for("directory"))
 
 
